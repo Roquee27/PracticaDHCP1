@@ -1,0 +1,162 @@
+{
+// Configuración de Kea DHCPv4 para el Centro de Formación Profesional
+// Servidor: SVR-DHCP-NM
+// Red: 172.16.20.0/24
+// Archivo: /etc/kea/kea-dhcp4.conf
+
+"Dhcp4": {
+    // Configuración de interfaces de red
+    "interfaces-config": {
+        "interfaces": ["eth0"],
+        // El servidor escuchará en la interfaz conectada a la red 172.16.20.0/24
+        "dhcp-socket-type": "raw",
+        "outbound-interface": "use-routes"
+    },
+
+    // Configuración de tiempos de concesión 
+    "valid-lifetime": 28800,   // 8 horas (duración de la jornada lectiva)
+    "renew-timer": 14400,      // 4 horas
+    "rebind-timer": 25200,     // 7 horas
+
+    // Configuración global de opciones (aplican a todos los equipos por defecto)
+    "option-data": [
+        {
+            "name": "domain-name-servers",
+            "data": "172.16.20.250"
+        }
+    ],
+
+    // Configuración de la subred principal del aula
+    "subnet4": [
+        {
+            "subnet": "172.16.20.0/24",
+            "pools": [
+                { 
+                    "pool": "172.16.20.100 - 172.16.20.200" 
+                }
+            ],
+            // Opciones por defecto para los PCs de los alumnos
+            "option-data": [
+                {
+                    "name": "routers",
+                    "data": "172.16.20.253"
+                },
+                {
+                    "name": "domain-name-servers",
+                    "data": "172.16.20.250"
+                },
+                {
+                    "name": "broadcast-address",
+                    "data": "172.16.20.255"
+                },
+                {
+                    "name": "domain-name",
+                    "data": "centroformacion.local"
+                }
+            ],
+            
+            // Reservas de direcciones IP específicas
+            "reservations": [
+                // PC del profesor - con gateway diferente
+                {
+                    "hw-address": "00:11:22:33:44:54",
+                    "ip-address": "172.16.20.50",
+                    "hostname": "pc-profesor",
+                    "option-data": [
+                        {
+                            "name": "routers",
+                            "data": "172.16.20.252"
+                        }
+                    ]
+                },
+                
+                // Equipo de diagnóstico del departamento de informática
+                {
+                    "hw-address": "aa:bb:cc:dd:ee:ff",
+                    "ip-address": "172.16.20.60",
+                    "hostname": "equipo-diagnostico"
+                },
+                
+                // PCs de los alumnos 
+                {
+                    "hw-address": "00:11:22:33:44:55",
+                    "ip-address": "172.16.20.101",
+                    "hostname": "pc-alumno-01"
+                },
+                {
+                    "hw-address": "00:11:22:33:44:56", 
+                    "ip-address": "172.16.20.102",
+                    "hostname": "pc-alumno-02"
+                },
+                {
+                    "hw-address": "00:11:22:33:44:57",
+                    "ip-address": "172.16.20.103", 
+                    "hostname": "pc-alumno-03"
+                },
+                
+                // Asignacion VM
+                {
+                    "hw-address": "MAC_VM_WINDOWS_10",
+                    "ip-address": "172.16.20.104", 
+                    "hostname": "vm-windows-10"
+                },
+                {
+                    "hw-address": "MAC_VM_DEBIAN_12",
+                    "ip-address": "172.16.20.105",
+                    "hostname": "vm-debian-12" 
+                }
+                
+            ]
+        }
+    ],
+
+    // Configuración de base de datos para leases
+    "lease-database": {
+        "type": "memfile",
+        "persist": true,
+        "name": "/var/lib/kea/dhcp4.leases",
+        "lfc-interval": 3600
+    },
+
+    // Configuración de logging para monitorización
+    "loggers": [
+        {
+            "name": "kea-dhcp4",
+            "output_options": [
+                {
+                    "output": "/var/log/kea-dhcp4.log",
+                    "maxsize": 10485760,
+                    "maxver": 5
+                }
+            ],
+            "severity": "INFO",
+            "debuglevel": 0
+        },
+        {
+            "name": "kea-dhcp4.leases",
+            "output_options": [
+                {
+                    "output": "/var/log/kea-dhcp4-leases.log"
+                }
+            ],
+            "severity": "INFO"
+        }
+    ],
+
+    // Configuración de control (API REST)
+    "control-socket": {
+        "socket-type": "http",
+        "socket-name": "/run/kea/kea-dhcp4-ctrl.sock"
+    },
+
+    // Configuración adicional para el entorno educativo
+    "host-reservation-identifiers": ["hw-address"],
+    
+    "compatibility": {
+        "lenient-option-duplicates": true
+    },
+
+    // Configuración de rebote para prevenir conflictos
+    "echo-client-id": true
+}
+}
